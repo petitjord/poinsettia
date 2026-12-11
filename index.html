@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Poinsettia">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Mon poinsettia</title>
+<meta name="claude:search" content="Application de soin d'un poinsettia (étoile de Noël) au style d'une appli iPhone native, façon carnet de plante : écran Aujourd'hui avec anneau d'arrosage, quantité d'eau et tâches d'entretien à cocher, journal chronologique, écran Santé avec photos analysées par Claude, courbe de santé et comparateur avant/après, guide des saisons et SOS, réglages en listes groupées. Un écran par onglet et des fiches qui glissent du bas.">
+<style>
+/* VOICE: calme et lisible, comme une app de santé d'iPhone
+   IDEA: le carnet de soin d'une plante en appli native : un écran par onglet, des listes groupées, des fiches qui montent du bas
+   PICTURE: anneau d'arrosage bleu et plante en vignette sur l'écran Aujourd'hui, liste de tâches à cocher
+   COLOUR/TYPE: gris système clair, cartes blanches, rouge poinsettia pour l'accent, bleu pour l'eau, vert pour le fait ; police système (SF sur iPhone)
+   LAYOUT: coquille plein écran, en-tête à grand titre, contenu défilant par écran, barre d'onglets fixe */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--card2:light-dark(#f2f2f7,#2c2c2e);--ink:light-dark(#000,#fff);--ink2:light-dark(#3c3c43,#ebebf5);--mut:light-dark(#8a8a8e,#8d8d93);--sep:light-dark(#e3e3e8,#38383a);--red:light-dark(#c8102e,#ff4d63);--blue:light-dark(#007aff,#0a84ff);--green:light-dark(#248a3d,#30d158);--orange:light-dark(#c25e00,#ff9f0a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;letter-spacing:-.01em}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{display:flex;flex-direction:column;height:100dvh;max-width:600px;margin:0 auto;position:relative}
+.screen{flex:1;overflow-y:auto;overscroll-behavior:contain;display:none;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 28px max(16px,env(safe-area-inset-left))}
+.screen.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0}}
+.hd{padding:18px 4px 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.hd h1{font-size:34px;font-weight:700;line-height:1.1}
+.hd .sub{font-size:15px;color:var(--mut);font-weight:500;margin-bottom:2px}
+.hbtn{color:var(--blue);font-size:17px;min-height:44px;padding:0 4px;white-space:nowrap}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
+.lbl{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.02em;margin:22px 16px 7px}
+.list{background:var(--card);border-radius:16px;overflow:hidden;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px;padding:11px 16px;min-height:50px;position:relative;width:100%;text-align:left}
+.row+.row::before{content:"";position:absolute;top:0;left:56px;right:0;border-top:.5px solid var(--sep)}
+.row.np+.row::before,.list.np .row+.row::before{left:16px}
+.row .t{flex:1}.row .t small{display:block;color:var(--mut);font-size:14px}
+.row .v{color:var(--mut);white-space:nowrap}
+.ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none}
+.ico svg{width:18px;height:18px}
+.chev{width:8px;height:13px;color:var(--sep);flex:none}
+.btn{min-height:50px;border-radius:14px;padding:0 18px;font-weight:600;font-size:17px;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.b-blue{background:var(--blue);color:#fff}.b-soft{background:var(--card2);color:var(--blue)}.b-red{background:var(--red);color:#fff}
+.mut{color:var(--mut);font-size:15px}
+input,select{font:inherit;font-size:17px;border:0;background:transparent;color:var(--ink);text-align:right;min-height:44px;width:auto;max-width:55%}
+</style>
+<div class="app">
+
+<section class="screen on" id="s-jour">
+ <style>
+ .plant{display:flex;gap:14px;align-items:center}
+ .thumb{width:76px;height:76px;border-radius:18px;overflow:hidden;flex:none;background:light-dark(#fde7ea,#3a1219);display:grid;place-items:center}
+ .thumb img{width:100%;height:100%;object-fit:cover}
+ .thumb svg{width:62px;height:62px}
+ .plant h2{font-size:22px;font-weight:700}
+ .pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--card2);margin-top:6px}
+ .pill i{width:8px;height:8px;border-radius:50%}
+ .water{display:grid;grid-template-columns:118px minmax(0,1fr);gap:16px;align-items:center}
+ .ring{width:118px;height:118px;position:relative}
+ .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+ .ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+ .ring b{font-size:30px;font-weight:700;line-height:1;letter-spacing:-.02em}
+ .ring span{font-size:13px;color:var(--mut)}
+ .water h3{font-size:19px;font-weight:600}
+ .water p{margin:4px 0 0;color:var(--mut);font-size:15px}
+ .wbtn{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin-top:16px}
+ .task .cb{width:26px;height:26px;border-radius:50%;border:2px solid var(--sep);flex:none;display:grid;place-items:center;transition:.2s}
+ .task.done .cb{background:var(--green);border-color:var(--green)}
+ .task.done .cb::after{content:"";width:7px;height:12px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+ .task.done .t{color:var(--mut)}
+ .task.later{opacity:.55}
+ .tip{display:flex;gap:12px}.tip .ico{background:var(--orange)}
+ .tip p{margin:2px 0 0;font-size:15px;color:var(--ink2)}
+ .acc{background:light-dark(#eaf3ff,#0d2440)}
+ </style>
+ <header class="hd"><div><div class="sub" id="today"></div><h1>Aujourd'hui</h1></div></header>
+ <div class="card plant">
+  <div class="thumb" id="thumb"></div>
+  <div><h2 id="pname">Mon poinsettia</h2><div class="mut" id="pmeta"></div><span class="pill" id="pHealth"><i></i><span>Pas encore de photo</span></span></div>
+ </div>
+ <div class="card">
+  <div class="water">
+   <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--card2)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--blue)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition:stroke-dashoffset .9s ease"/></svg><div class="c"><b id="due">—</b><span id="dueU"></span></div></div>
+   <div><h3 id="dueH">Arrosage</h3><p id="dueTxt">Chargement…</p><p id="qty"></p></div>
+  </div>
+  <div class="wbtn"><button class="btn b-blue" id="bWater">J'ai arrosé</button><button class="btn b-soft" id="bWet">Sol humide</button></div>
+ </div>
+ <div class="card acc" id="accCard" hidden></div>
+ <div class="lbl">À faire</div>
+ <div class="list" id="tasks"></div>
+ <div class="lbl">Conseil du jour</div>
+ <div class="card tip"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg></span><div><b id="tipT"></b><p id="tipP"></p></div></div>
+</section>
+
+<section class="screen" id="s-journal">
+ <style>
+ .seg{display:flex;background:var(--card2);border-radius:10px;padding:2px;margin:0 0 14px}
+ .seg button{flex:1;min-height:34px;border-radius:8px;font-size:14px;font-weight:600;color:var(--ink2)}
+ .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+ .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:6px}
+ .kpi{background:var(--card);border-radius:16px;padding:12px 14px}
+ .kpi b{display:block;font-size:24px;font-weight:700;white-space:nowrap}
+ .kpi span{font-size:13px;color:var(--mut)}
+ .sugg{display:flex;gap:10px;align-items:center;justify-content:space-between}
+ .sugg .btn{min-height:40px;font-size:15px;flex:none}
+ .day{font-size:15px;font-weight:600;color:var(--mut);margin:18px 4px 7px}
+ .ev .ico{border-radius:50%}
+ .ev img{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none}
+ .del{color:var(--mut);min-height:44px;min-width:44px;font-size:15px}
+ .empty{text-align:center;color:var(--mut);padding:40px 20px}
+ </style>
+ <header class="hd"><h1>Journal</h1><button class="hbtn" id="addNote">+ Note</button></header>
+ <div class="kpis"><div class="kpi"><b id="kW">0</b><span>arrosages</span></div><div class="kpi"><b id="kA">—</b><span>en moyenne</span></div><div class="kpi"><b id="kP">0</b><span>photos</span></div></div>
+ <div class="card sugg" id="sugg" hidden></div>
+ <div class="seg" id="jf" style="margin-top:14px"><button data-f="all" aria-pressed="true">Tout</button><button data-f="water" aria-pressed="false">Arrosages</button><button data-f="note" aria-pressed="false">Notes</button><button data-f="photo" aria-pressed="false">Photos</button></div>
+ <div id="timeline"></div>
+</section>
+
+<section class="screen" id="s-sante">
+ <style>
+ .big-cta{display:flex;align-items:center;gap:14px;width:100%;text-align:left}
+ .big-cta .ico{width:52px;height:52px;border-radius:14px;background:var(--red)}
+ .big-cta .ico svg{width:28px;height:28px}
+ .big-cta b{font-size:18px}
+ .last{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;width:100%;text-align:left}
+ .last img{width:96px;height:120px;border-radius:12px;object-fit:cover}
+ .score{font-size:44px;font-weight:700;letter-spacing:-.02em;line-height:1}
+ .score small{font-size:17px;color:var(--mut);font-weight:500}
+ .chart{height:120px;position:relative;margin-top:6px}
+ .chart svg{width:100%;height:100%;overflow:visible}
+ .cl{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+ .cmp{position:relative;aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:#000}
+ .cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+ .cmp .line{position:absolute;top:0;bottom:0;left:50%;width:3px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6)}
+ .cmp .tg{position:absolute;bottom:10px;padding:3px 10px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:13px}
+ .cmp input{position:absolute;inset:0;opacity:0;width:100%;height:100%;max-width:none;margin:0;cursor:ew-resize}
+ .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-radius:16px;overflow:hidden}
+ .grid button{aspect-ratio:1;position:relative;background:var(--card2)}
+ .grid img{width:100%;height:100%;object-fit:cover;display:block}
+ .grid span{position:absolute;right:5px;bottom:5px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);color:#000;padding:1px 7px;border-radius:99px}
+ </style>
+ <header class="hd"><h1>Santé</h1></header>
+ <div class="card"><button class="big-cta" id="addPhoto"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Analyser une photo</b><br><span class="mut" id="addSub">Prends ta plante en entier, à la lumière du jour.</span></span></button></div>
+ <div id="lastBox"></div>
+ <div id="chartBox" hidden><div class="lbl">Évolution de la santé</div><div class="card"><div class="chart"><svg id="chart" viewBox="0 0 300 120" preserveAspectRatio="none"></svg></div><div class="cl"><span id="c0"></span><span id="c1"></span></div></div></div>
+ <div id="cmpBox" hidden><div class="lbl">Avant / après</div><div class="cmp"><img id="cA" alt="Première photo"><img id="cB" alt="Dernière photo" style="clip-path:inset(0 0 0 50%)"><div class="line" id="cL"></div><span class="tg" style="left:10px" id="cAl"></span><span class="tg" style="right:10px" id="cBl"></span><input type="range" min="0" max="100" value="50" id="cR" aria-label="Glisser pour comparer"></div></div>
+ <div id="gridBox" hidden><div class="lbl">Toutes les photos</div><div class="grid" id="grid"></div></div>
+</section>
+
+<section class="screen" id="s-guide">
+ <style>
+ .now{background:var(--red);color:#fff}
+ .now .k{font-size:14px;opacity:.85;font-weight:600}
+ .now h2{font-size:26px;font-weight:700;margin:2px 0 8px}
+ .now ul{margin:0;padding-left:20px}.now li{margin:4px 0}
+ .yr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:4px 0 8px}
+ .yr i{height:30px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:600;color:#fff}
+ .yr .cur{outline:2.5px solid var(--ink);outline-offset:1px}
+ details.row{display:block;padding:0}
+ details summary{list-style:none;display:flex;align-items:center;gap:12px;padding:13px 16px;min-height:50px;cursor:pointer}
+ details summary::-webkit-details-marker{display:none}
+ details summary .chev{transition:transform .2s}
+ details[open] summary .chev{transform:rotate(90deg)}
+ details .bd{padding:0 16px 14px 16px;font-size:15px;color:var(--ink2)}
+ details .bd b{display:block;margin-top:8px;color:var(--ink)}
+ details .bd ul{margin:4px 0 0;padding-left:18px}
+ .prog{height:8px;border-radius:4px;background:var(--card2);overflow:hidden;margin:12px 0 6px}.prog i{display:block;height:100%;background:var(--blue)}
+ .warn{background:light-dark(#fff1f2,#2a1216)}
+ </style>
+ <header class="hd"><h1>Guide</h1></header>
+ <div class="seg" id="gseg"><button data-g="saison" aria-pressed="true">Saisons</button><button data-g="sos" aria-pressed="false">SOS</button><button data-g="bases" aria-pressed="false">Les bases</button></div>
+ <div id="g-saison">
+  <div class="card now" id="nowCard"></div>
+  <div class="card"><div class="yr" id="yr"></div><div class="mut" style="font-size:13px">Rouge : floraison · rose : repos · vert : croissance · bleu : cure d'obscurité</div></div>
+  <div class="lbl">Les autres saisons</div><div class="list np" id="others"></div>
+  <div class="lbl">Le faire refleurir</div>
+  <div class="card"><p style="margin:0;font-size:15px;color:var(--ink2)">À partir du 1er octobre, 14 h de noir complet chaque nuit (de 17 h à 8 h, sous un carton ou dans un placard) pendant 8 à 10 semaines. Le jour, pleine lumière.</p><div class="prog"><i id="dProg" style="width:0"></i></div><div class="mut" id="dTxt"></div></div>
+ </div>
+ <div id="g-sos" hidden><p class="mut" style="margin:0 4px 12px">Touche ce que tu observes. Pour un avis sur ta plante, utilise l'analyse photo de l'onglet Santé.</p><div class="list np" id="sos"></div></div>
+ <div id="g-bases" hidden><div class="list np" id="bases"></div>
+  <div class="card warn"><b>Sécurité</b><p style="margin:6px 0 0;font-size:15px;color:var(--ink2)">La sève blanche (latex) irrite la peau, les yeux et la bouche, et provoque des troubles digestifs légers chez le chat ou le chien qui la mâchouille. Hors de portée des enfants et des animaux, gants pour tailler, prudence en cas d'allergie au latex.</p></div></div>
+</section>
+
+<section class="screen" id="s-reglages">
+ <style>.foot{text-align:center;color:var(--mut);font-size:13px;padding:24px 0 8px}.foot b{color:var(--ink2)}
+ .row label{flex:1}.note-s{font-size:13px;color:var(--mut);margin:-6px 16px 14px}</style>
+ <header class="hd"><h1>Réglages</h1></header>
+ <div class="lbl">Ma plante</div>
+ <div class="list np">
+  <div class="row"><label for="fName">Nom</label><input id="fName" maxlength="30"></div>
+  <div class="row"><label for="fBought">Achetée le</label><input id="fBought" type="date"></div>
+  <div class="row"><label for="fPot">Diamètre du pot</label><select id="fPot"></select></div>
+ </div>
+ <div class="lbl">Arrosage</div>
+ <div class="list np">
+  <div class="row"><label for="fInt">Fréquence</label><select id="fInt"></select></div>
+  <div class="row"><label for="fHour">Heure du rappel</label><input id="fHour" type="time"></div>
+ </div>
+ <p class="note-s" id="autoNote">Les changements sont enregistrés automatiquement.</p>
+ <div class="lbl">Rappels</div>
+ <div class="list np">
+  <button class="row" id="ics"><span class="t" style="color:var(--blue)">Ajouter le rappel à mon agenda</span></button>
+  <button class="row" id="icsCopy"><span class="t" style="color:var(--blue)">Copier le rappel (.ics)</span></button>
+ </div>
+ <p class="note-s">Un événement qui revient tous les X jours, avec une alerte. Si tu décales un arrosage, ajoute-le à nouveau.</p>
+ <pre id="icsTxt" class="card" style="display:none;white-space:pre-wrap;font-size:12px;overflow:auto;max-height:160px"></pre>
+ <div class="lbl">Analyse photo (Claude)</div>
+ <div class="list np">
+  <div class="row"><label for="fKey">Clé API</label><input id="fKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></div>
+  <button class="row" id="testKey"><span class="t" style="color:var(--blue)">Tester la clé</span><span class="v" id="keyState"></span></button>
+ </div>
+ <p class="note-s">Crée une clé sur console.anthropic.com (rubrique API Keys). Elle reste uniquement sur cet iPhone, jamais sur GitHub. Chaque analyse est facturée sur ton compte API.</p>
+ <div class="lbl">Données</div>
+ <div class="list np"><div class="row"><span class="t">Stockage</span><span class="v" id="sync">Sur cet iPhone</span></div>
+  <button class="row" id="exp"><span class="t" style="color:var(--blue)">Exporter une sauvegarde</span></button></div>
+ <p class="note-s">Tes données restent sur cet appareil. La sauvegarde (arrosages, notes, analyses) te permet de garder une copie.</p>
+ <div class="foot">Developed by <b>J.P</b> · v3.1</div>
+</section>
+
+<style>
+nav.tab{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:light-dark(rgba(249,249,249,.94),rgba(22,22,24,.94));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
+nav.tab button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;font-size:10.5px;font-weight:500;color:var(--mut);min-height:50px}
+nav.tab svg{width:26px;height:26px}
+nav.tab button[aria-selected=true]{color:var(--red)}
+.badge{position:absolute;margin-left:18px;margin-top:-2px;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+</style>
+<nav class="tab" role="tablist">
+ <button data-s="jour" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21v-8M12 13c-4 0-7-3-7-8 4 0 7 3 7 8zM12 11c3 0 6-2.5 6-7-3.5 0-6 2.5-6 7z"/></svg><span>Aujourd'hui</span><span class="badge" id="badge" hidden></span></button>
+ <button data-s="journal" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M10 8h5M10 12h5"/></svg><span>Journal</span></button>
+ <button data-s="sante" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Santé</span></button>
+ <button data-s="guide" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/></svg><span>Guide</span></button>
+ <button data-s="reglages" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
+</nav>
+
+<style>
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:90%;overflow-y:auto;background:var(--bg);border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:31;padding:8px 16px calc(24px + env(safe-area-inset-bottom))}
+.sheet.on{transform:none}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto 8px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sh h2{font-size:20px;font-weight:700}
+.sheet img.hero{width:100%;max-height:52vh;object-fit:cover;border-radius:16px;display:block;margin-bottom:12px}
+.sheet ul{margin:6px 0 0;padding-left:20px;font-size:16px}.sheet li{margin:4px 0}
+.spin{display:inline-block;width:18px;height:18px;border:2.5px solid var(--blue);border-right-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes sp{to{transform:rotate(1turn)}}
+textarea{width:100%;min-height:120px;font:inherit;font-size:17px;padding:12px;border-radius:14px;border:0;background:var(--card);color:var(--ink);resize:vertical}
+.toast{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-140%);transition:transform .3s;background:var(--card);color:var(--ink);box-shadow:0 8px 30px rgba(0,0,0,.18);padding:10px 14px;border-radius:14px;z-index:40;display:flex;gap:12px;align-items:center;width:max-content;max-width:92%;font-size:15px;font-weight:500}
+.toast{visibility:hidden}.toast.on{transform:translate(-50%,0);visibility:visible}
+.toast button{color:var(--blue);font-weight:600;min-height:32px}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Annuler</button></div>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DAY=864e5;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const localISO=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const KEY='poinsettia-v1',PKEY='poinsettia-photos';
+let S={name:'Mon poinsettia',bought:localISO(new Date()),interval:6,hour:'18:00',pot:14,log:[],checks:{},tasks:{}};
+let P=[],docRef=null,lastRemoved=null,jf='all';const sample=true;
+const safeSrc=s=>typeof s==='string'&&(s.startsWith('blob:')||s.startsWith('data:image/'))?s:'';
+const KKEY='poinsettia-apikey',MODEL='claude-sonnet-5-5';
+const getKey=()=>{try{return localStorage.getItem(KKEY)||''}catch(e){return''}};
+const fmtDate=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const fmtTime=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const tone=s=>s>=75?'var(--green)':s>=50?'var(--orange)':'var(--red)';
+const chev='<svg class="chev" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 1.5 6.5 6.5 1.5 11.5"/></svg>';
+const I={drop:'<path d="M12 3c4 5.5 6.5 9 6.5 12a6.5 6.5 0 0 1-13 0C5.5 12 8 8.5 12 3z"/>',turn:'<path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/>',leaf:'<path d="M5 19c0-9 6-14 14-14 0 8-5 14-14 14zM5 19l7-7"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',pot:'<path d="M5 8h14l-2 12H7zM4 8h16"/>',note:'<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>',wet:'<path d="M8 3v8a4 4 0 0 0 8 0V3"/>'};
+const ico=(k,c)=>`<span class="ico" style="background:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${I[k]}</svg></span>`;
+const flower=`<svg viewBox="-60 -60 120 120"><g fill="#c8102e">${[0,1,2,3,4,5].map(i=>`<path d="M0 0C9-10 11-32 0-46C-11-32-9-10 0 0Z" transform="rotate(${i*60})"/>`).join('')}</g><g fill="#e8344d">${[0,1,2,3,4].map(i=>`<path d="M0 0C6-7 7-20 0-28C-7-20-6-7 0 0Z" transform="rotate(${i*72+30})"/>`).join('')}</g><circle r="6" fill="#f2c14e"/></svg>`;
+
+function load(){try{const r=localStorage.getItem(KEY);if(r)S={...S,...JSON.parse(r)};}catch(e){}S.tasks=S.tasks||{};S.pot=S.pot||14}
+function persist(){S.log=S.log.slice(-600);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// photos dans IndexedDB
+const idb=new Promise((res,rej)=>{try{const r=indexedDB.open('poinsettia',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+const tx=(mode,fn)=>idb.then(d=>new Promise((res,rej)=>{const t=d.transaction('photos',mode),st=t.objectStore('photos'),r=fn(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
+const lastOf=t=>{for(let i=S.log.length-1;i>=0;i--)if(S.log[i].type===t)return S.log[i];return null};
+function nextDue(){const w=lastOf('water'),k=lastOf('wet');let b=w?w.t+S.interval*DAY:Date.now();
+ if(k&&(!w||k.t>w.t))b=Math.max(b,k.t+2*DAY);const d=new Date(b);const[h,m]=S.hour.split(':');d.setHours(+h,+m,0,0);return d}
+const ageDays=()=>Math.max(0,Math.floor((Date.now()-new Date(S.bought+'T00:00'))/DAY))||0;
+const photosSorted=()=>P.slice().sort((a,b)=>b.t-a.t);
+const lastScored=()=>photosSorted().find(p=>p.a&&typeof p.a.score==='number');
+function avgInterval(){const ws=S.log.filter(e=>e.type==='water').slice(-5);if(ws.length<3)return null;return(ws[ws.length-1].t-ws[0].t)/DAY/(ws.length-1)}
+
+const SEAS=[
+ {m:[11,0,1],n:'Floraison',r:'Décembre à février',c:'#c8102e',d:['Arrose quand le dessus du terreau est sec, à l\'eau tempérée','Pas d\'engrais','Lumière maximale, sans soleil brûlant','Retire les feuilles tombées']},
+ {m:[2,3],n:'Repos',r:'Mars et avril',c:'#c98f86',d:['Les bractées pâlissent : espace les arrosages','Fin avril, rabats les tiges à 10–15 cm, avec des gants']},
+ {m:[4,5,6,7,8],n:'Croissance',r:'Mai à septembre',c:'#2f8a5c',d:['Rempote en mai, pot à peine plus grand, terreau drainant','Engrais plantes vertes toutes les 2–3 semaines','Dehors à mi-ombre dès que les nuits dépassent 13 °C','Pince les pointes jusqu\'à mi-août pour un port touffu']},
+ {m:[9,10],n:'Cure d\'obscurité',r:'Octobre et novembre',c:'#2d3c66',d:['14 h de noir complet chaque nuit, 10 h de lumière vive le jour','18–21 °C','La moindre lampe la nuit peut bloquer la coloration']}];
+const curSeason=()=>SEAS.find(x=>x.m.includes(new Date().getMonth()));
+const TIPS=[['Le test du doigt','Enfonce un doigt de 2 à 3 cm dans le terreau. Sec : arrose. Frais : attends.'],['Pas les pieds dans l\'eau','Vide la soucoupe ou le cache-pot 15 minutes après chaque arrosage.'],['Il déteste les courants d\'air','Loin des portes d\'entrée, des fenêtres ouvertes et des radiateurs.'],['La bonne température','18 à 21 °C le jour, un peu moins la nuit. Sous 13 °C, il perd ses feuilles.'],['Eau tempérée','L\'eau froide du robinet stresse les racines : laisse-la reposer une heure.'],['L\'emballage d\'origine','Le papier ou l\'alu retient l\'eau au fond : perce-le ou retire-le.'],['De la lumière','Au moins 6 h de lumière vive par jour, près d\'une fenêtre.'],['Feuilles qui tombent ?','Souvent un choc de froid au transport. Pièce stable et patience : ça se calme en une à deux semaines.']];
+const SYM=[['Feuilles qui tombent',['Choc de froid ou courant d\'air','Arrosage irrégulier','Manque de lumière'],['Pièce stable à 15–22 °C, loin des portes','Arrose seulement après le test du doigt','Rapproche-le d\'une fenêtre']],
+ ['Feuilles jaunes',['Trop d\'eau, racines asphyxiées','Eau qui stagne dans le cache-pot'],['Vide le cache-pot après l\'arrosage','Laisse sécher le dessus du terreau','Si le terreau sent mauvais, rempote']],
+ ['Plante molle',['Terreau trop sec','Ou racines pourries par l\'excès d\'eau'],['Sec : bain de 15–20 min puis égoutte','Détrempé : laisse sécher, vérifie les racines']],
+ ['Bords secs ou bruns',['Air trop sec à cause du chauffage','Radiateur trop proche'],['Éloigne-le du radiateur','Pose le pot sur des billes d\'argile humides']],
+ ['Bractées qui pâlissent',['Fin de floraison normale au printemps','Manque de lumière'],['En hiver : plus de lumière','Au printemps : passe en phase de repos']],
+ ['Petites bêtes',['Moucherons du terreau (excès d\'eau)','Aleurodes ou araignées rouges (air sec)'],['Laisse sécher le terreau, pièges jaunes','Douche douce, savon noir dilué']],
+ ['Il ne rougit plus',['Cure d\'obscurité incomplète'],['Du 1er octobre, 14 h de noir total par nuit pendant 8–10 semaines']]];
+const TASKS=[{k:'turn',n:'Tourner le pot d\'un quart de tour',s:'Pour une pousse bien équilibrée',every:7,ic:'turn',c:'#5856d6'},{k:'cache',n:'Vérifier le cache-pot',s:'Pas d\'eau au fond',every:3,ic:'pot',c:'#a2845e'},{k:'photo',n:'Photo de suivi',s:'Pour suivre sa santé',every:7,ic:'cam',c:'#c8102e'},{k:'dust',n:'Dépoussiérer les feuilles',s:'Chiffon doux à peine humide',every:30,ic:'leaf',c:'#2f8a5c'}];
+
+// ---------- Aujourd'hui
+function renderJour(){
+ $('today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase());
+ $('pname').textContent=S.name;$('pmeta').textContent='Jour '+(ageDays()+1)+' · '+curSeason().n;
+ const ph=photosSorted()[0],src=ph?safeSrc(ph.src):'';$('thumb').innerHTML=src?`<img src="${esc(src)}" alt="">`:flower;
+ const ls=lastScored();$('pHealth').querySelector('i').style.background=ls?tone(ls.a.score):'var(--sep)';$('pHealth').querySelector('span').textContent=ls?'Santé '+ls.a.score+'/100 · '+ls.a.etat:'Pas encore de photo';
+ const w=lastOf('water'),due=nextDue(),t0=new Date();t0.setHours(0,0,0,0);const dd=new Date(due);dd.setHours(0,0,0,0);const days=Math.round((dd-t0)/DAY);
+ let f=0;if(w)f=Math.min(1,Math.max(0,(due-Date.now())/(due-w.t)));
+ $('arc').style.strokeDashoffset=String(326.7*(1-f));$('arc').style.stroke=!w||days<=0?'var(--red)':'var(--blue)';
+ if(!w){$('due').textContent='?';$('dueU').textContent='';$('dueH').textContent='Premier arrosage';$('dueTxt').textContent='Fais le test du doigt, puis note-le ici.'}
+ else if(days<0){$('due').textContent=-days+' j';$('dueU').textContent='de retard';$('dueH').textContent='À vérifier';$('dueTxt').textContent='Prévu '+fmtDate(due)+'. Touche le terreau.'}
+ else if(days===0){$('due').textContent='Auj.';$('dueU').textContent='à '+S.hour;$('dueH').textContent='Arrosage aujourd\'hui';$('dueTxt').textContent='Si le terreau est sec sur 2–3 cm.'}
+ else{$('due').textContent=days;$('dueU').textContent=days>1?'jours':'jour';$('dueH').textContent='Prochain arrosage';$('dueTxt').textContent=fmtDate(due).replace(/^./,c=>c.toUpperCase())+' à '+S.hour}
+ $('qty').textContent='Environ '+qty()+' ml pour un pot de '+S.pot+' cm';
+ const a=ageDays();if(a<14){$('accCard').hidden=false;$('accCard').innerHTML=`<b>Semaine d'acclimatation · jour ${a+1}/14</b><p style="margin:4px 0 0;font-size:15px;color:var(--ink2)">Il s'habitue à ton intérieur. Perdre quelques feuilles est normal. Ne le déplace pas, ne le rempote pas, pas d'engrais.</p>`}else $('accCard').hidden=true;
+ const now=Date.now(),list=TASKS.map(t=>{const last=t.k==='photo'?(ph?ph.t:0):(S.tasks[t.k]||0);const next=last+t.every*DAY;const doneToday=last&&localISO(new Date(last))===localISO(new Date());return{...t,last,next,doneToday,due:!doneToday&&next<=now}}).sort((x,y)=>(y.due-x.due)||(x.doneToday-y.doneToday)||(x.next-y.next));
+ $('tasks').innerHTML=list.map(t=>`<button class="row task ${t.doneToday?'done':''} ${!t.due&&!t.doneToday?'later':''}" data-k="${t.k}"><span class="cb"></span><span class="t">${t.n}<small>${t.doneToday?'Fait aujourd\'hui':t.due?t.s:'Dans '+Math.max(1,Math.ceil((t.next-now)/DAY))+' j'}</small></span>${ico(t.ic,t.c)}</button>`).join('');
+ const nDue=list.filter(t=>t.due).length+(w&&days<=0||!w?1:0);$('badge').hidden=!nDue;$('badge').textContent=nDue;
+ const tp=TIPS[Math.floor(Date.now()/DAY)%TIPS.length];$('tipT').textContent=tp[0];$('tipP').textContent=tp[1];
+}
+const qty=()=>Math.round(S.pot*S.pot*1.1/10)*10;
+$('tasks').onclick=e=>{const b=e.target.closest('.task');if(!b)return;const k=b.dataset.k;
+ if(k==='photo'){$('file').click();return}
+ if(b.classList.contains('done')){S.tasks[k]=S.tasks['_'+k]||0;delete S.tasks['_'+k]}else{S.tasks['_'+k]=S.tasks[k]||0;S.tasks[k]=Date.now()}
+ persist();renderJour()};
+
+// ---------- actions
+function toast(m,undo=true){$('tMsg').textContent=m;$('tUndo').style.display=undo?'':'none';$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),4500)}
+function add(type,note){const e={type,t:Date.now()};if(note)e.note=note;S.log.push(e);lastRemoved={add:e};persist();renderAll()}
+$('bWater').onclick=()=>{add('water');toast('Arrosage noté · prochain dans '+S.interval+' j')};
+$('bWet').onclick=()=>{add('wet');toast('Rappel repoussé de 2 jours')};
+$('tUndo').onclick=()=>{if(!lastRemoved)return;if(lastRemoved.add)S.log=S.log.filter(x=>x!==lastRemoved.add);else S.log.splice(lastRemoved.i,0,lastRemoved.del);lastRemoved=null;persist();renderAll();$('toast').classList.remove('on')};
+
+// ---------- feuilles (sheets)
+function openSheet(html){$('sheetBody').innerHTML=html;$('scrim').classList.add('on');$('sheet').classList.add('on');$('sheet').scrollTop=0}
+function closeSheet(){$('scrim').classList.remove('on');$('sheet').classList.remove('on');openPhoto.id=null}
+$('scrim').onclick=closeSheet;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('addNote').onclick=()=>{openSheet(`<div class="sh"><button class="hbtn" data-x="close">Annuler</button><h2>Nouvelle note</h2><button class="hbtn" data-x="saveNote" style="font-weight:600">Ajouter</button></div><textarea id="noteIn" maxlength="300" placeholder="Nouvelle feuille, déplacé près de la fenêtre, une feuille tombée…"></textarea>`);setTimeout(()=>$('noteIn').focus(),300)};
+$('sheetBody').onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;const a=x.dataset.x;
+ if(a==='close')closeSheet();
+ if(a==='goKey'){show('reglages');setTimeout(()=>$('fKey').focus(),300)}
+ if(a==='saveNote'){const v=$('noteIn').value.trim();if(v){add('note',v);toast('Note ajoutée',false)}closeSheet()}
+ const p=P.find(q=>q.id===openPhoto.id);
+ if(a==='re'&&p){delete p.err;analyse(p)}
+ if(a==='del'&&p){if(x.dataset.sure!=='1'){x.dataset.sure='1';x.textContent='Confirmer la suppression';return}
+  P=P.filter(q=>q!==p);tx('readwrite',st=>st.delete(p.id)).catch(()=>{});closeSheet();renderAll()}};
+
+// ---------- journal
+$('jf').onclick=e=>{const b=e.target.closest('button');if(!b)return;jf=b.dataset.f;[...$('jf').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderJournal()};
+function renderJournal(){
+ const ws=S.log.filter(e=>e.type==='water');$('kW').textContent=ws.length;$('kP').textContent=P.length;
+ const av=avgInterval();$('kA').textContent=ws.length>1?((ws[ws.length-1].t-ws[0].t)/DAY/(ws.length-1)).toFixed(1).replace('.',',')+' j':'—';
+ if(av&&Math.abs(Math.round(av)-S.interval)>=1&&Math.round(av)>=3&&Math.round(av)<=14){$('sugg').hidden=false;$('sugg').innerHTML=`<span style="font-size:15px">Tu arroses en réalité tous les ${av.toFixed(1).replace('.',',')} jours. Caler le rappel sur <b>${Math.round(av)} jours</b> ?</span><button class="btn b-blue" id="applySugg">Ajuster</button>`;$('applySugg').onclick=()=>{S.interval=Math.round(av);persist();renderAll();toast('Fréquence réglée sur '+S.interval+' jours',false)}}else $('sugg').hidden=true;
+ const items=[...S.log.filter(e=>e.type!=='photo').map(e=>({...e})),...P.map(p=>({type:'photo',t:p.t,p}))].filter(e=>jf==='all'||e.type===jf||(jf==='water'&&e.type==='wet')).sort((a,b)=>b.t-a.t).slice(0,80);
+ if(!items.length){$('timeline').innerHTML='<div class="empty">Rien pour l\'instant.<br>Tes arrosages, notes et photos apparaîtront ici.</div>';return}
+ let html='',cur='';
+ for(const e of items){const d=new Date(e.t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase());if(d!==cur){if(cur)html+='</div>';html+=`<div class="day">${d}</div><div class="list">`;cur=d}
+  let left,title,sub=fmtTime(e.t);
+  if(e.type==='water'){left=ico('drop','var(--blue)');title='Arrosage'}
+  else if(e.type==='wet'){left=ico('wet','var(--orange)');title='Sol encore humide';sub+=' · rappel repoussé'}
+  else if(e.type==='note'){left=ico('note','#8e8e93');title=esc(e.note)}
+  else{const s=safeSrc(e.p.src);left=s?`<img src="${esc(s)}" alt="">`:ico('cam','var(--red)');title='Photo'+(e.p.a&&e.p.a.score!=null?' · santé '+e.p.a.score+'/100':'')}
+  html+=e.type==='photo'?`<button class="row ev" data-p="${esc(e.p.id)}">${left}<span class="t">${title}<small>${sub}</small></span>${chev}</button>`:`<div class="row ev">${left}<span class="t">${title}<small>${sub}</small></span><button class="del" data-t="${+e.t}" aria-label="Supprimer">Suppr.</button></div>`}
+ $('timeline').innerHTML=html+'</div>'}
+$('timeline').onclick=e=>{const pb=e.target.closest('[data-p]');if(pb){openPhoto(P.find(p=>p.id===pb.dataset.p));return}
+ const b=e.target.closest('.del');if(!b)return;const i=S.log.findIndex(x=>String(x.t)===b.dataset.t);if(i<0)return;lastRemoved={del:S.log[i],i};S.log.splice(i,1);persist();renderAll();toast('Entrée supprimée')};
+
+// ---------- photos
+function savePhotosLocal(){}
+function storePhoto(p){if(!p.blob)return;tx('readwrite',st=>st.put({id:p.id,t:p.t,a:p.a||null,blob:p.blob})).catch(()=>toast('Stockage plein : photo non gardée',false))}
+async function loadPhotos(){try{
+ const old=JSON.parse(localStorage.getItem(PKEY)||'[]');for(const o of old){if(!String(o.src).startsWith('data:'))continue;const b=await(await fetch(o.src)).blob();await tx('readwrite',st=>st.put({id:o.id,t:o.t,a:o.a||null,blob:b}))}localStorage.removeItem(PKEY);
+ const all=await tx('readonly',st=>st.getAll())||[];P=all.map(r=>({id:r.id,t:r.t,a:r.a,blob:r.blob,src:URL.createObjectURL(r.blob)}));renderAll()}catch(e){}}
+function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res({blob:b,data:max<800?c.toDataURL('image/jpeg',q):null}):rej(),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+$('addPhoto').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
+ const p={id:String(Date.now()),t:Date.now(),src:'',a:null};let big;
+ try{big=await shrink(f,1600,.86)}catch(e){toast('Image illisible, essaie une autre photo',false);return}
+ p.blob=big.blob;p.src=URL.createObjectURL(big.blob);
+ P.push(p);storePhoto(p);renderAll();openPhoto(p);analyse(p)};
+function openPhoto(p){if(!p)return;openPhoto.id=p.id;const src=safeSrc(p.src);let body;
+ if(p.busy)body=`<div class="card"><span class="spin"></span>Analyse en cours…<p class="mut" style="margin:6px 0 0">Bractées, feuilles, terreau, emplacement. Quelques secondes.</p></div>`;
+ else if(p.a){const s=p.a.score;body=`<div class="card"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="score" style="color:${s==null?'var(--mut)':tone(s)}">${s==null?'—':s}<small>/100</small></span><span class="pill" style="margin:0">${esc(p.a.etat)}</span></div><p style="margin:10px 0 0">${esc(p.a.resume)}</p>${p.a.arr?`<p class="mut" style="margin:8px 0 0">Arrosage : <b style="color:var(--blue)">${esc(p.a.arr)}</b></p>`:''}</div><div class="lbl">Ce que je vois</div><div class="card"><ul style="margin:0">${p.a.obs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div class="lbl">À faire</div><div class="card"><ul style="margin:0">${p.a.act.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`}
+ else if(p.err==='nokey')body=`<div class="card"><b>Active l'analyse</b><p class="mut" style="margin:6px 0 10px">Ajoute ta clé API Anthropic dans Réglages, puis touche « Analyser ».</p><button class="btn b-blue" data-x="goKey">Ouvrir les réglages</button></div>`;
+ else body=`<div class="card mut">${esc(p.err||'Pas encore analysée.')}</div>`;
+ openSheet(`<div class="sh"><span class="mut">${esc(fmtDate(p.t))} · ${esc(fmtTime(p.t))}</span><button class="hbtn" data-x="close" style="font-weight:600">OK</button></div>${src?`<img class="hero" src="${esc(src)}" alt="Photo de la plante">`:''}${body}<div class="list np">${sample&&!p.busy?`<button class="row" data-x="re"><span class="t" style="color:var(--blue)">${p.a?'Analyser à nouveau':'Analyser'}</span></button>`:''}<button class="row" data-x="del"><span class="t" style="color:var(--red)">Supprimer la photo</span></button></div>`)}
+async function analyse(p,blob){
+ const key=getKey();
+ if(!key){p.err='nokey';if(openPhoto.id===p.id)openPhoto(p);return}
+ p.busy=true;delete p.err;if(openPhoto.id===p.id)openPhoto(p);
+ try{const small=await shrink(p.blob,1200,.85),b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(small.blob)});
+  const w=lastOf('water'),notes=S.log.filter(e=>e.type==='note').slice(-5).map(e=>'- '+e.note).join('\n')||'aucune';
+  const prompt=`Tu es horticulteur, spécialiste du poinsettia (Euphorbia pulcherrima) en intérieur. Analyse la photo de la plante de l'utilisateur, en français, tutoiement, ton simple et direct.
+Contexte : nous sommes le ${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} (saison : ${curSeason().n}) ; plante achetée il y a ${ageDays()} jours ; dernier arrosage il y a ${w?Math.floor((Date.now()-w.t)/DAY)+' jours':'? (inconnu)'} ; arrosage prévu tous les ${S.interval} jours ; pot de ${S.pot} cm. Notes récentes :\n${notes}
+Regarde : couleur et tenue des bractées, feuilles (jaunissement, chute, bords secs, taches, enroulement), port, cyathes jaunes au centre, terreau visible, cache-pot ou emballage qui retient l'eau, nuisibles, environnement visible (radiateur, fenêtre).
+Réponds uniquement avec un objet JSON : {"score": entier 0-100 ou null si ce n'est pas un poinsettia, "etat": "Excellent"|"Bon"|"À surveiller"|"Préoccupant", "resume": "une phrase", "observations": ["3 à 5 constats précis"], "actions": ["2 à 4 actions concrètes"], "arrosage": "arroser"|"attendre"|"vérifier le terreau"}`;
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:1200,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:prompt}]}]})});
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok){const m=String(j.error&&j.error.message||'');throw{code:res.status===401?'key':/credit|billing/i.test(m)?'credit':res.status===429||res.status===529?'busy':'other'}}
+  const txt=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');const a0=txt.indexOf('{'),a1=txt.lastIndexOf('}');
+  const r=JSON.parse(txt.slice(a0,a1+1));
+  p.a={score:r&&r.score!==null&&Number.isFinite(+r.score)?Math.max(0,Math.min(100,Math.round(+r.score))):null,etat:String(r.etat||''),resume:String(r.resume||''),obs:(Array.isArray(r.observations)?r.observations:[]).slice(0,6).map(String),act:(Array.isArray(r.actions)?r.actions:[]).slice(0,5).map(String),arr:String(r.arrosage||'')};
+ }catch(e){p.err=!navigator.onLine?'Pas de connexion internet.':e&&e.code==='key'?'Clé API refusée : vérifie-la dans Réglages.':e&&e.code==='credit'?'Crédit API épuisé : recharge ton compte sur console.anthropic.com.':e&&e.code==='busy'?'Service occupé, réessaie dans un instant.':'Analyse impossible pour le moment.'}
+ p.busy=false;storePhoto(p);if(openPhoto.id===p.id)openPhoto(p);renderAll()}
+function renderSante(){
+ const L=photosSorted(),last=L[0];
+ if(last){const s=safeSrc(last.src),a=last.a;$('lastBox').innerHTML=`<div class="lbl">Dernière analyse</div><div class="card"><button class="last" data-p="${esc(last.id)}">${s?`<img src="${esc(s)}" alt="">`:'<span></span>'}<span><span class="mut">${esc(fmtDate(last.t))}</span><br>${a&&a.score!=null?`<span class="score" style="color:${tone(a.score)}">${a.score}<small>/100</small></span><br><b>${esc(a.etat)}</b><br><span class="mut">${esc(a.resume)}</span>`:last.busy?'<span class="spin"></span>Analyse en cours…':'<span class="mut">Pas encore analysée</span>'}</span></button></div>`}else $('lastBox').innerHTML='<div class="empty">Pas encore de photo.<br>Une par semaine suffit pour suivre son évolution.</div>';
+ const sc=L.filter(p=>p.a&&typeof p.a.score==='number').reverse();$('chartBox').hidden=sc.length<2;
+ if(sc.length>=2){const t0=sc[0].t,t1=sc[sc.length-1].t||t0+1,X=t=>(t1===t0?150:(t-t0)/(t1-t0)*290+5),Y=v=>110-v/100*100;
+  const pts=sc.map(p=>X(p.t).toFixed(1)+','+Y(p.a.score).toFixed(1)).join(' ');
+  $('chart').innerHTML=`<line x1="0" x2="300" y1="${Y(75)}" y2="${Y(75)}" stroke="var(--sep)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><polyline points="5,110 ${pts} 295,110" fill="var(--green)" opacity=".12"/><polyline points="${pts}" fill="none" stroke="var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+  $('c0').textContent=fmtDate(t0)+' · '+sc[0].a.score;$('c1').textContent=fmtDate(t1)+' · '+sc[sc.length-1].a.score}
+ const ok=L.filter(p=>safeSrc(p.src));$('cmpBox').hidden=ok.length<2;
+ if(ok.length>=2){const a=ok[ok.length-1],b=ok[0];$('cA').src=safeSrc(a.src);$('cB').src=safeSrc(b.src);$('cAl').textContent=fmtDate(a.t);$('cBl').textContent=fmtDate(b.t)}
+ $('gridBox').hidden=L.length<2;$('grid').innerHTML=L.map(p=>{const s=safeSrc(p.src);return`<button data-p="${esc(p.id)}">${s?`<img src="${esc(s)}" alt="">`:''}${p.a&&p.a.score!=null?`<span>${p.a.score}</span>`:''}</button>`}).join('');
+}
+$('s-sante').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)openPhoto(P.find(p=>p.id===b.dataset.p))});
+$('cR').oninput=()=>{const v=$('cR').value;$('cB').style.clipPath=`inset(0 0 0 ${v}%)`;$('cL').style.left=v+'%'};
+
+// ---------- guide
+$('gseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('gseg').children].forEach(x=>{x.setAttribute('aria-pressed',x===b);$('g-'+x.dataset.g).hidden=x!==b})};
+function renderGuide(){const s=curSeason(),m=new Date().getMonth();
+ $('nowCard').innerHTML=`<div class="k">En ce moment · ${s.r}</div><h2>${s.n}</h2><ul>${s.d.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ $('yr').innerHTML='JFMAMJJASOND'.split('').map((l,i)=>`<i class="${i===m?'cur':''}" style="background:${SEAS.find(x=>x.m.includes(i)).c}">${l}</i>`).join('');
+ $('others').innerHTML=SEAS.filter(x=>x!==s).map(x=>`<details class="row"><summary><span class="ico" style="background:${x.c};width:12px;height:12px;border-radius:50%"></span><span class="t">${x.n}<small>${x.r}</small></span>${chev}</summary><div class="bd"><ul>${x.d.map(d=>`<li>${d}</li>`).join('')}</ul></div></details>`).join('');
+ const now=new Date(),y=m>=9?now.getFullYear():now.getFullYear()-1,st=new Date(y,9,1),en=new Date(y,9,71);let txt,pct;
+ if(now>=st&&now<=en){const d=Math.floor((now-st)/DAY)+1;pct=d/70*100;txt='Jour '+d+' sur 70 : ce soir, au noir à 17 h.'}else if(now>en&&now-en<90*DAY){pct=100;txt='Cure terminée cette année. Prochaine le 1er octobre.'}else{pct=0;txt='Prochaine cure à partir du 1er octobre '+(m>=9?y+1:now.getFullYear())+'.'}
+ $('dProg').style.width=pct+'%';$('dTxt').textContent=txt}
+$('sos').innerHTML=SYM.map(s=>`<details class="row"><summary><span class="t">${s[0]}</span>${chev}</summary><div class="bd"><b>Causes probables</b><ul>${s[1].map(x=>`<li>${x}</li>`).join('')}</ul><b>Que faire</b><ul>${s[2].map(x=>`<li>${x}</li>`).join('')}</ul></div></details>`).join('');
+$('bases').innerHTML=TIPS.map(t=>`<details class="row"><summary><span class="t">${t[0]}</span>${chev}</summary><div class="bd">${t[1]}</div></details>`).join('');
+
+// ---------- réglages (enregistrement auto)
+$('fInt').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+3}">Tous les ${i+3} jours</option>`).join('');
+$('fPot').innerHTML=[9,10,11,12,13,14,15,17,19,21].map(d=>`<option value="${d}">${d} cm</option>`).join('');
+function fillForm(){const a=document.activeElement;if(a&&a.closest&&a.closest('#s-reglages'))return;$('fName').value=S.name;$('fBought').value=S.bought;$('fInt').value=S.interval;$('fHour').value=S.hour;$('fPot').value=S.pot}
+['fName','fBought','fInt','fHour','fPot'].forEach(id=>$(id).addEventListener('change',()=>{S.name=$('fName').value.trim()||'Mon poinsettia';S.bought=$('fBought').value||S.bought;S.interval=+$('fInt').value||6;S.hour=$('fHour').value||'18:00';S.pot=+$('fPot').value||14;persist();renderAll();$('autoNote').textContent='Enregistré.'}));
+function ics(){const d=nextDue(),f=x=>x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+'T'+pad(x.getHours())+pad(x.getMinutes())+'00',e=new Date(d.getTime()+9e5);
+ return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//J.P//Poinsettia//FR','BEGIN:VEVENT','UID:poinsettia-'+Date.now()+'@jp','DTSTAMP:'+f(new Date()),'DTSTART:'+f(d),'DTEND:'+f(e),'RRULE:FREQ=DAILY;INTERVAL='+S.interval,'SUMMARY:Arroser '+S.name.replace(/[,;\\]/g,' '),'DESCRIPTION:Test du doigt : arrose si le terreau est sec sur 2-3 cm (environ '+qty()+' ml). Vide le cache-pot.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Arroser le poinsettia','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}
+$('icsCopy').onclick=async()=>{const t=ics();$('icsTxt').textContent=t;$('icsTxt').style.display='block';try{await navigator.clipboard.writeText(t);toast('Copié',false)}catch(e){toast('Sélectionne le texte pour le copier',false)}};
+function dl(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+$('ics').onclick=()=>dl('arrosage-poinsettia.ics',ics(),'text/calendar');
+$('exp').onclick=()=>dl('poinsettia-sauvegarde-'+localISO(new Date())+'.json',JSON.stringify({plante:S,photos:P.map(p=>({id:p.id,t:p.t,a:p.a}))},null,1),'application/json');
+$('fKey').value=getKey();$('keyState').textContent=getKey()?'Enregistrée':'';
+$('fKey').addEventListener('change',()=>{try{localStorage.setItem(KKEY,$('fKey').value.trim())}catch(e){}$('keyState').textContent=$('fKey').value.trim()?'Enregistrée':''});
+$('testKey').onclick=async()=>{const k=$('fKey').value.trim();try{localStorage.setItem(KKEY,k)}catch(e){}if(!k){$('keyState').textContent='Aucune clé';return}$('keyState').textContent='Test…';
+ try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':k,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:5,messages:[{role:'user',content:'ok'}]})});
+  const j=await r.json().catch(()=>({}));$('keyState').textContent=r.ok?'✓ Fonctionne':r.status===401?'Clé invalide':/credit|billing/i.test(String(j.error&&j.error.message))?'Crédit épuisé':'Erreur '+r.status}catch(e){$('keyState').textContent='Pas de connexion'}};
+
+// ---------- navigation
+const tabs=[...document.querySelectorAll('nav.tab button')];
+function show(s){tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.s===s));document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));closeSheet()}
+tabs.forEach(b=>b.onclick=()=>{const was=b.getAttribute('aria-selected')==='true';show(b.dataset.s);if(was)$('s-'+b.dataset.s).scrollTo({top:0,behavior:'smooth'});try{history.replaceState(null,'','#'+b.dataset.s)}catch(e){}});
+{const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.s===h))show(h)}
+
+function renderAll(){renderJour();renderJournal();renderSante();renderGuide();fillForm()}
+load();renderAll();loadPhotos();setInterval(renderJour,60000);
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
